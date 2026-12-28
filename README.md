@@ -1,10 +1,14 @@
-# compositor-typescript
+# Compositor TypeScript — Draw and select layers in 2D scenes
 
 Compose an interactive 2D scene once, then use the same geometry for drawing, selection and bounds. The ES module runs in Node.js and browsers with zero runtime dependencies. Canvas 2D and Skia adapters draw the same command list.
 
-## Explore the harbor
+Node.js 20+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/compositor-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
-From a source checkout, run the following commands with Node.js 20 or later.
+<a id="explore-the-harbor"></a>
+
+## Quick start
+
+Build the [interactive harbor map](examples/atlas.mjs) from the repository root.
 
 ```sh
 npm ci
@@ -49,7 +53,7 @@ console.log(hit?.item.id, hit?.x, hit?.y)
 console.log(scene.bounds("sheet"))
 ```
 
-Each layer has a unique string `id`. Its `transform` maps local coordinates into its parent. The layer's `rect`, rectangular `clip` and children all use that local space. A layer with only children acts as a group. A rectangle supplies geometry for an optional fill, custom drawing and picking. Its position is independent of the coordinate origin for children.
+Each layer has a unique string `id`. Its `transform` maps local coordinates into its parent. The layer's `rect`, rectangular `clip` and children all use that local space. A layer containing just children acts as a group. A rectangle supplies geometry for an optional fill, custom drawing and picking. Its position is independent of the coordinate origin for children.
 
 - A parent draws its own rectangle first. Siblings draw in ascending `zIndex` order with ties in input order. A subtree stays together in its parent's stack.
 - An `opacity` from 0 to 1 applies to the whole group. Nested opacities multiply. Transparent, singular, empty and fully clipped geometry contributes zero visible area.
@@ -90,7 +94,7 @@ scene.replay(skiaTarget(surface.getCanvas(), SkMatrix))
 const png = surface.encodeToBytes()
 ```
 
-For other backends, implement `RenderTarget` and call `replay(scene.commands, target)`. Each `push(matrix, opacity, clip)` enters a local space, each `draw(item)` paints local content, and `pop()` composites the group and restores its parent. A failed draw unwinds open groups. Commands can be replayed multiple times.
+For other backends, implement `RenderTarget` and call `replay(scene.commands, target)`. Each `push(matrix, opacity, clip)` enters a local space, each `draw(item)` paints local content, and `pop()` composites the group and restores its parent. Replay closes open groups even when a draw raises an exception. You can reuse the command list across frames.
 
 ## CSS transforms
 
@@ -98,9 +102,9 @@ For other backends, implement `RenderTarget` and call `replay(scene.commands, ta
 
 The resolver follows [CSS transform composition](https://www.w3.org/TR/css-transforms-1/#transform-rendering) and the [individual transform order](https://www.w3.org/TR/css-transforms-2/#individual-transforms). It combines `translate`, `rotate`, `scale`, then `transform` around `transform-origin`, which defaults to the center. It accepts 2D matrix, translate, rotate, scale and skew functions, axis variants and planar forms of 3D functions. Percentages use the corresponding reference dimension. Angles accept deg, grad, rad and turn.
 
-Absolute lengths, percentages and length expressions using `calc`, `min`, `max` and `clamp` work directly. A supplied length resolver handles all lengths, including font-relative units and viewport measurements, and returns `NaN` for invalid input. The resolver returns `undefined` for absent, invalid or nonplanar transforms. An explicit zero transform produces an identity matrix.
+Absolute lengths, percentages and length expressions using `calc`, `min`, `max` and `clamp` work directly. A custom length resolver handles all lengths, including font-relative units and viewport measurements. Use `NaN` to signal an unresolved length. `resolveTransform` returns a matrix for a valid planar transform and `undefined` otherwise. An explicit zero transform produces an identity matrix.
 
-`new Matrix(a, b, c, d, e, f)` uses Canvas coefficients. `Matrix.identity`, `translate`, `rotate`, `scale` and `skew` construct immutable transforms. Angles use degrees. `A.concat(B)` means A × B, so B acts first on a point. Use `around(x, y)` for a pivot, `mapPoint(x, y)` for one point and `mapRect(rect)` for a bounding rectangle. `inverse()` returns `null` if a finite inverse is unavailable.
+`new Matrix(a, b, c, d, e, f)` uses Canvas coefficients. `Matrix.identity`, `translate`, `rotate`, `scale` and `skew` construct immutable transforms. Angles use degrees. `A.concat(B)` means A × B, so B acts first on a point. Use `around(x, y)` for a pivot, `mapPoint(x, y)` for one point and `mapRect(rect)` for a bounding rectangle. `inverse()` returns the finite inverse when one exists and `null` otherwise.
 
 ## Verification
 
