@@ -1,5 +1,5 @@
 import { Matrix, checkRect, type Rect } from "./matrix.js"
-import { invalid, length, number } from "./length.js"
+import { invalid, length, number, quantity } from "./length.js"
 
 export type LengthResolver = (value: string, basis: number) => number
 
@@ -26,26 +26,33 @@ function split(input: string, comma = false) {
   return parts
 }
 
-function scalar(value: string) {
-  if (!number.test(value)) invalid()
-  return Number(value)
-}
-function factor(value: string) {
-  return value.endsWith("%") ? scalar(value.slice(0, -1)) / 100 : scalar(value)
-}
-function angle(value: string) {
-  const m = /(deg|grad|rad|turn)$/.exec(value)
-  if (!m) {
-    if (scalar(value) !== 0) invalid()
-    return 0
+function scalar(input: string) {
+  if (number.test(input)) {
+    const n = Number(input)
+    if (!Number.isFinite(n)) invalid()
+    return n
   }
-  const n = scalar(value.slice(0, m.index))
-  return m[1] === "turn" ? n * 360 : m[1] === "grad" ? n * 0.9 : m[1] === "rad" ? (n * 180) / Math.PI : n
+  const { kind, value } = quantity(input)
+  if (kind !== "number") invalid()
+  return value
 }
-function rotation(parts: string[]) {
+function factor(input: string) {
+  const { kind, value } = quantity(input)
+  if (kind === "percentage") return value / 100
+  if (kind !== "number") invalid()
+  return value
+}
+function angle(input: string) {
+  const { kind, value } = quantity(input)
+  if (kind !== "angle" && !(kind === "number" && value === 0 && number.test(input))) invalid()
+  return value
+}
+function rotation(parts: string[], individual = false) {
   if (parts.length === 1) return Matrix.rotate(angle(parts[0]))
-  const firstAngle = /(deg|grad|rad|turn)$/.test(parts[0])
-  const degrees = angle(firstAngle ? parts[0] : parts.at(-1)!)
+  // The rotate property allows the angle first. rotate3d() always takes it last.
+  const first = individual && parts[0] !== "z" ? quantity(parts[0]) : undefined
+  const firstAngle = first?.kind === "angle"
+  const degrees = firstAngle ? first.value : angle(parts.at(-1)!)
   const axes = firstAngle ? parts.slice(1) : parts.slice(0, -1)
   if (axes.length === 1 && axes[0] === "z") return Matrix.rotate(degrees)
   if (axes.length === 3 && scalar(axes[0]) === 0 && scalar(axes[1]) === 0) {
@@ -117,7 +124,7 @@ function operation(name: string, args: string[], box: Rect, resolve: LengthResol
       if (n === 1 && zeroZ(x)) return Matrix.identity
       break
     case "scale":
-      if (n <= 2) return Matrix.scale(factor(x), factor(y ?? x))
+      if (n <= 2) return Matrix.scale(factor(x), y ? factor(y) : undefined)
       break
     case "scalex":
       if (n === 1) return Matrix.scale(factor(x), 1)
@@ -151,7 +158,16 @@ function operation(name: string, args: string[], box: Rect, resolve: LengthResol
   return invalid()
 }
 
+// Repeated chart labels share immutable transforms. Keep pivots and translations
+// outside the cache because their lengths can depend on each element's style.
+const fixedLists = new Map<string, Matrix>()
+
 function functions(input: string, box: Rect, resolve: LengthResolver) {
+  const fixed = input.length <= 256 && !input.includes("translate")
+  if (fixed) {
+    const cached = fixedLists.get(input)
+    if (cached) return cached
+  }
   let result = Matrix.identity
   const head = /\s*([a-z][a-z0-9]*)\(/y
   let i = 0
@@ -170,6 +186,10 @@ function functions(input: string, box: Rect, resolve: LengthResolver) {
     if (depth) invalid()
     const args = split(input.slice(start, i - 1), true)
     result = result.concat(operation(match[1], args, box, resolve))
+  }
+  if (fixed) {
+    if (fixedLists.size === 64) fixedLists.clear()
+    fixedLists.set(input, result)
   }
   return result
 }
@@ -207,7 +227,7 @@ export function resolveTransform(
       const args = split(translate)
       m = operation(args.length === 3 ? "translate3d" : "translate", args, box, resolve)
     }
-    if (rotate) m = m.concat(rotation(split(rotate)))
+    if (rotate) m = m.concat(rotation(split(rotate), true))
     if (scale) {
       const args = split(scale)
       m = m.concat(operation(args.length === 3 ? "scale3d" : "scale", args, box, resolve))

@@ -14,24 +14,33 @@ export function invalid(): never {
   throw new SyntaxError("Invalid transform")
 }
 
-type Value = { value: number; scalar: boolean }
+type Value = { value: number; kind: "number" | "length" | "angle" | "percentage" }
 
-function literal(source: string, basis: number): Value {
+function literal(source: string, basis?: number): Value {
   const m = dimension.exec(source)
   if (!m) invalid()
   const unit = m[2]
-  const factor = unit === "%" ? basis / 100 : unit ? units.get(unit) : 1
+  const n = Number(m[1])
+  if (!Number.isFinite(n)) invalid()
+  if (!unit) return { value: n, kind: "number" }
+  if (unit === "deg" || unit === "grad" || unit === "turn" || unit === "rad") {
+    const value =
+      unit === "turn" ? n * 360 : unit === "grad" ? n * 0.9 : unit === "rad" ? (n * 180) / Math.PI : n
+    return { value, kind: "angle" }
+  }
+  if (unit === "%") {
+    // Only translation and origin percentages resolve against the reference box.
+    if (basis === undefined) return { value: n, kind: "percentage" }
+    return { value: n * (basis / 100), kind: "length" }
+  }
+  const factor = units.get(unit)
   if (factor === undefined) invalid()
-  return { value: Number(m[1]) * factor, scalar: !unit }
+  return { value: n * factor, kind: "length" }
 }
 
-/** Evaluate absolute lengths, percentages and dimensionally valid CSS math. */
-export function length(source: string, basis: number): number {
-  if (!source.includes("(")) {
-    const { value, scalar } = literal(source, basis)
-    if (scalar && value !== 0) invalid()
-    return value
-  }
+/** Resolve a CSS expression while retaining its dimension for the caller. */
+export function quantity(source: string, basis?: number): Value {
+  if (!source.includes("(")) return literal(source, basis)
   const token = /\s*(\d*\.?\d+(?:e[+-]?\d+)?(?:[a-z]+|%)?|[a-z]+|.)/y
   let index = 0
   function next() {
@@ -59,7 +68,7 @@ export function length(source: string, basis: number): number {
       while (take(",")) values.push(sum(depth + 1))
       if (!take(")")) invalid()
       result = values[0]
-      if (values.some((v) => v.scalar !== result.scalar)) invalid()
+      if (values.some((v) => v.kind !== result.kind)) invalid()
       if (head === "min" || head === "max") {
         for (const item of values) result.value = Math[head](result.value, item.value)
       } else if (head === "clamp" && values.length === 3)
@@ -75,9 +84,13 @@ export function length(source: string, basis: number): number {
       const divide = take("/")
       if (!divide) take("*")
       const right = primary(depth)
-      if ((divide || !left.scalar) && !right.scalar) invalid()
+      if (divide) {
+        if (!right.value) invalid()
+        if (right.kind === left.kind) left.kind = "number"
+        else if (right.kind !== "number") invalid()
+      } else if (left.kind === "number") left.kind = right.kind
+      else if (right.kind !== "number") invalid()
       left.value = divide ? left.value / right.value : left.value * right.value
-      left.scalar = left.scalar && right.scalar
     }
     return left
   }
@@ -88,13 +101,20 @@ export function length(source: string, basis: number): number {
       const add = take("+")
       if (!add) take("-")
       const right = product(depth)
-      if (right.scalar !== left.scalar) invalid()
+      if (right.kind !== left.kind) invalid()
       left.value += add ? right.value : -right.value
     }
     return left
   }
   if (!/^(calc|min|max|clamp)\(/.test(source)) invalid()
   const result = primary(0)
-  if (result.scalar || current !== "" || index < source.length) invalid()
-  return result.value
+  if (!Number.isFinite(result.value) || current !== "" || index < source.length) invalid()
+  return result
+}
+
+/** A bare zero is valid in a length position, a computed number has its own type. */
+export function length(source: string, basis: number): number {
+  const { value, kind } = quantity(source, basis)
+  if (kind !== "length" && !(kind === "number" && value === 0 && number.test(source))) invalid()
+  return value
 }

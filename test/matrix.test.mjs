@@ -167,3 +167,66 @@ test("invalid values and unsupported three-dimensional operations reject the ent
   assert.equal(resolveTransform({ rotate: "x 30deg" }, box), undefined)
   assert.equal(resolveTransform({ scale: "1 2 3 4" }, box), undefined)
 })
+
+test("computed angles keep translated chart markers aligned with their hit coordinates", () => {
+  const marker = { x: 20, y: 30, width: 100, height: 20 }
+  const matrix = resolveTransform(
+    { transform: "translateX(40px) rotate(calc(3 * 30deg))", "transform-origin": "left top" },
+    marker,
+  )
+  assert.deepEqual(matrix?.mapRect(marker), { x: 40, y: 30, width: 20, height: 100 })
+  assert.deepEqual(matrix.inverse().mapPoint(50, 100), { x: 90, y: 40 })
+  assert.deepEqual(get("rotate(calc(1turn / 4))"), get("rotate(90deg)"))
+  assert.deepEqual(get("rotate(calc(.25turn + 20grad))"), get("rotate(108deg)"))
+  assert.deepEqual(get("rotate(calc(0deg))"), Matrix.identity)
+  assert.deepEqual(get("rotate3d(0, 0, calc(1 - 2), calc(180deg / 2))"), get("rotate(-90deg)"))
+  assert.deepEqual(resolveTransform({ rotate: "calc(1turn / 4) 0 0 -1" }, box), get("rotate(-90deg)"))
+  assert.deepEqual(resolveTransform({ rotate: "z max(10deg, .25turn)" }, box), get("rotate(90deg)"))
+  assert.deepEqual(get("skew(calc(45deg / 2), min(10grad, 11deg))"), get("skew(22.5deg, 9deg)"))
+})
+
+test("scale and matrix math preserve number, percentage and ratio semantics", () => {
+  assert.deepEqual(get("scale(calc(3 / 4), clamp(10%, calc(25% * 2), 95%))"), get("scale(.75, .5)"))
+  assert.deepEqual(resolveTransform({ scale: "calc(1 / 4) max(20%, 70%)" }, box), get("scale(.25,.7)"))
+  assert.deepEqual(get("matrix(1,0,0,1,calc(3 * 4),min(13, 7))"), Matrix.translate(12, 7))
+  assert.deepEqual(get("scale(calc(90deg / 1turn), calc(10px / 1in))"), get("scale(.25, " + 10 / 96 + ")"))
+  assert.deepEqual(get("scale(calc(20% / 80%))"), get("scale(.25)"))
+  for (const invalid of [
+    "scaleX(calc(20% + 1))",
+    "scaleX(min(50%, .5))",
+    "scaleX(calc(1 / 0))",
+    "scaleX(calc(10deg / 2px))",
+    "rotate(calc(0))",
+    "rotate(calc(1deg + 2))",
+    "rotate(calc(3deg * 10deg))",
+    "rotate(calc(1turn / 0))",
+    "rotate3d(90deg, 0, 0, 1)",
+    "skewY(calc(90%))",
+    "translateX(calc(2deg))",
+    "matrix(1,0,0,1,calc(10px),0)",
+  ])
+    assert.equal(get(invalid), undefined, invalid)
+})
+
+test("repeated transform lists retain per-element origins, percentages and custom lengths", () => {
+  const transform = "rotate(calc(1turn / 4)) scaleX(calc(1 / 2))"
+  for (const width of [100, 300, 800, 100]) {
+    const reference = { ...box, width }
+    const m = resolveTransform({ transform }, reference)
+    const center = { x: box.x + width / 2, y: box.y + box.height / 2 }
+    assert.deepEqual(m.mapPoint(center.x, center.y), center)
+    assert.deepEqual(
+      resolveTransform({ transform: "translateX(50%)" }, reference),
+      Matrix.translate(width / 2),
+    )
+    const resolve = () => width / 10
+    assert.deepEqual(
+      resolveTransform({ transform: "translateX(1em)" }, reference, resolve),
+      Matrix.translate(width / 10),
+    )
+    const pivot = resolveTransform({ transform, "transform-origin": "1em 1em" }, reference, resolve)
+    const x = box.x + width / 10,
+      y = box.y + width / 10
+    assert.deepEqual(pivot.mapPoint(x, y), { x, y })
+  }
+})

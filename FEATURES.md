@@ -7,6 +7,7 @@
 - [Build a scene](README.md#build-a-scene) from nested rectangles, clips and transforms. Group opacity applies once across the combined drawing, including the overlap between children.
 - Call `scene.hitTest(x, y)` to get the frontmost interactive item and the point in its local coordinates. Use `scene.hits(x, y)` to inspect every item at that point.
 - Map points with `scene.world(id)` and measure the visible extent after clipping with `scene.bounds(id)`. [CSS transforms](README.md#css-transforms) can use percentages relative to the layer’s own box.
+- Position chart markers with expressions such as `rotate(calc(3 * 30deg))` and `scaleX(clamp(10%, 75%, 90%))`. The transform resolver evaluates `calc`, `min`, `max` and `clamp` for angles, lengths, percentages and numbers.
 
 ## Reuse the drawing
 

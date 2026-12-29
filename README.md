@@ -1,6 +1,6 @@
-# Compositor TypeScript — Draw and select layers in 2D scenes
+# Compositor TypeScript
 
-Compose an interactive 2D scene once, then use the same geometry for drawing, selection and bounds. The ES module runs in Node.js and browsers with zero runtime dependencies. Canvas 2D and Skia adapters draw the same command list.
+Draw a 2D scene and find the layer under the pointer. Both operations use the same geometry, so selection follows the artwork as you rotate or clip a layer. Replay the commands with Canvas 2D or Skia in Node.js or a browser. The ES module has zero runtime dependencies.
 
 Node.js 20+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/compositor-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
@@ -15,15 +15,19 @@ npm ci
 npm run demo
 ```
 
-Open `build/atlas.html` in a browser. Select a numbered site, rotate the harbor and adjust the survey overlay. Two overlapping corridors share one translucent group, so the crossing stays at the selected opacity. The generated HTML contains the complete demo and runs offline.
+Open `build/atlas.html` in a browser. The map works offline. Select a numbered site, rotate the harbor and move the **Survey overlay** slider.
 
-To use a local build in another project, run `npm pack` here and install the resulting tarball there.
+Watch the crossing as you change the opacity. The two corridors belong to one group, so the overlap stays as translucent as the rest of the overlay.
+
+For another project, run `npm pack` at the repository root, then install the archive in your project.
 
 ```sh
 npm install /path/to/compositor-typescript-0.1.0.tgz
 ```
 
 ## Build a scene
+
+Place a marker above a base rectangle, then check which layer covers `(100, 60)`. The first line of output starts with `marker`. The second gives the visible bounds of the group.
 
 ```ts
 import { Matrix, Scene, resolveTransform } from "compositor-typescript"
@@ -53,7 +57,9 @@ console.log(hit?.item.id, hit?.x, hit?.y)
 console.log(scene.bounds("sheet"))
 ```
 
-Each layer has a unique string `id`. Its `transform` maps local coordinates into its parent. The layer's `rect`, rectangular `clip` and children all use that local space. A layer containing just children acts as a group. A rectangle supplies geometry for an optional fill, custom drawing and picking. Its position is independent of the coordinate origin for children.
+Each layer has a unique string `id`. Its `transform` maps local coordinates into its parent. The layer's `rect`, rectangular `clip` and children all use that local space.
+
+A layer with just children acts as a group. Add a rectangle to give it a fill, a custom drawing area or a hit region. Moving the rectangle leaves the children’s coordinate origin in place.
 
 - A parent draws its own rectangle first. Siblings draw in ascending `zIndex` order with ties in input order. A subtree stays together in its parent's stack.
 - An `opacity` from 0 to 1 applies to the whole group. Nested opacities multiply. Transparent, singular, empty and fully clipped geometry contributes zero visible area.
@@ -61,7 +67,7 @@ Each layer has a unique string `id`. Its `transform` maps local coordinates into
 - `scene.hitTest(x, y)` returns the top interactive item and its local point, or `null`. Iterate `scene.hits(x, y)` for all hits from front to back. Hit regions include the local top and left edges and extend up to the right and bottom edges. Set `interactive: false` to let events pass through a decorative rectangle.
 - `scene.paintOrder` contains visible rectangles in draw order. A draw item's `bounds` covers its own clipped geometry and its `opacity` is the effective opacity for inspection.
 
-A scene snapshots transforms, geometry, ordering and commands. The generic `data` field keeps a reference to your payload. Construct a new scene for each changed layout. Layer depth supports up to 512 levels.
+Each scene captures the transforms, geometry, draw order and commands for one layout. The `data` field keeps a reference to your payload. Build a new scene when the layout changes. You can nest layers up to 512 levels deep.
 
 ## Draw and replay
 

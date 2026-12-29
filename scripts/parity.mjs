@@ -27,6 +27,12 @@ const cases = [
   },
   { rotate: "90deg", scale: "0 1", "transform-origin": "80% 10px" },
   { rotate: "-.1turn", "transform-origin": "right" },
+  { transform: "translateX(40px) rotate(calc(3 * 30deg))", "transform-origin": "left top" },
+  { rotate: "calc(.25turn + 20grad) 0 0 -1", scale: "calc(1 / 4) max(20%, 70%)" },
+  { transform: "rotate3d(0, 0, calc(1 - 2), calc(180deg / 2)) skewY(min(15deg, 10grad))" },
+  { transform: "scale(calc(3 / 4), clamp(10%, calc(25% * 2), 95%))" },
+  { transform: "matrix(1, 0, 0, 1, calc(3 * 4), min(13, 7))" },
+  { transform: "scale(calc(90deg / 1turn), calc(10px / 1in))" },
 ]
 for (let i = 0; i < 100; i++) {
   cases.push({
