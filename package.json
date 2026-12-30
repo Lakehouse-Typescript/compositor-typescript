@@ -49,9 +49,13 @@
     "test:skia": "npm run build && node --test test/skia.mjs",
     "demo": "npm run build && node examples/atlas.mjs",
     "format": "prettier --write src test scripts examples package.json tsconfig*.json README.md",
-    "prepack": "npm run build"
+    "prepack": "npm run build",
+    "lint": "node scripts/lint.mjs",
+    "lint:folders": "node scripts/lint.mjs --folders",
+    "lint:code": "oxlint . --disable-nested-config --format unix"
   },
   "devDependencies": {
+    "oxlint": ">=1.95.0",
     "playwright": ">=1.50",
     "prettier": ">=3",
     "typescript": ">=5.9"
