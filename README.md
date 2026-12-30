@@ -2,7 +2,7 @@
 
 Draw a 2D scene and find the layer under the pointer. Both operations use the same geometry, so selection follows the artwork as you rotate or clip a layer. Replay the commands with Canvas 2D or Skia in Node.js or a browser. The ES module has zero runtime dependencies.
 
-Node.js 20+ · [Quick start](#quick-start) · [Features](https://github.com/Lakehouse-Typescript/compositor-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+Node.js 20+ · [Quick start](#quick-start) · [Next step](#check-the-hit-area) · [Features](https://github.com/Lakehouse-Typescript/compositor-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 <a id="explore-the-harbor"></a>
 
@@ -111,6 +111,10 @@ The resolver follows [CSS transform composition](https://www.w3.org/TR/css-trans
 Absolute lengths, percentages and length expressions using `calc`, `min`, `max` and `clamp` work directly. A custom length resolver handles all lengths, including font-relative units and viewport measurements. Use `NaN` to signal an unresolved length. `resolveTransform` returns a matrix for a valid planar transform and `undefined` otherwise. An explicit zero transform produces an identity matrix.
 
 `new Matrix(a, b, c, d, e, f)` uses Canvas coefficients. `Matrix.identity`, `translate`, `rotate`, `scale` and `skew` construct immutable transforms. Angles use degrees. `A.concat(B)` means A × B, so B acts first on a point. Use `around(x, y)` for a pivot, `mapPoint(x, y)` for one point and `mapRect(rect)` for a bounding rectangle. `inverse()` returns the finite inverse when one exists and `null` otherwise.
+
+## Check the hit area
+
+Rotate the harbor, then select the same numbered site again. The picked layer should follow the artwork. To inspect motion at a precise time, [sample a CSS animation](https://github.com/Lakehouse-Typescript/web-animations-typescript) before applying its transform to a layer.
 
 ## Verification
 
