@@ -10,3 +10,4 @@ export {
   type Hit,
 } from "./scene.js"
 export { skiaTarget, canvasTarget, type CanvasDrawing, type SkiaDrawing } from "./targets.js"
+export type { Bitmap, Affine, Edges } from "./targets.js"

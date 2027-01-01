@@ -1,7 +1,7 @@
 import type { DrawItem, RenderTarget } from "./scene.js"
 import type { Rect } from "./matrix.js"
 
-type Edges = { left: number; top: number; right: number; bottom: number }
+export type Edges = { left: number; top: number; right: number; bottom: number }
 const edges = ({ x, y, width, height }: Rect): Edges => ({
   left: x,
   top: y,
@@ -53,11 +53,11 @@ export function skiaTarget<M, T = unknown>(
   }
 }
 
-interface Bitmap {
+export interface Bitmap {
   readonly width: number
   readonly height: number
 }
-type Affine = { a: number; b: number; c: number; d: number; e: number; f: number }
+export type Affine = { a: number; b: number; c: number; d: number; e: number; f: number }
 
 export interface CanvasDrawing<S extends Bitmap> {
   readonly canvas: S

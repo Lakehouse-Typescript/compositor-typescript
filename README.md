@@ -2,7 +2,7 @@
 
 Draw a 2D scene and find the layer under the pointer. Both operations use the same geometry, so selection follows the artwork as you rotate or clip a layer. Replay the commands with Canvas 2D or Skia in Node.js or a browser. The ES module has zero runtime dependencies.
 
-Node.js 20+ · [Quick start](#quick-start) · [Next step](#check-the-hit-area) · [Features](https://github.com/Lakehouse-Typescript/compositor-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+Node.js 20+ · [Quick start](#quick-start) · [Install from source](#install-from-source) · [Next step](#check-the-hit-area) · [Features](https://github.com/Lakehouse-Typescript/compositor-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 <a id="explore-the-harbor"></a>
 
@@ -19,11 +19,22 @@ Open `build/atlas.html` in a browser. The map works offline. Select a numbered s
 
 Watch the crossing as you change the opacity. The two corridors belong to one group, so the overlap stays as translucent as the rest of the overlay.
 
-For another project, run `npm pack` at the repository root, then install the archive in your project.
+## Install from source
+
+From the repository root, install the local build in a temporary app and map a point from a layer to the scene.
 
 ```sh
-npm install /path/to/compositor-typescript-0.1.0.tgz
+npm install
+app=$(mktemp -d)
+npm pack --silent --pack-destination "$app"
+npm --prefix "$app" install "$app"/*.tgz
+(cd "$app" && node --input-type=module -e '
+  import { Matrix } from "compositor-typescript"
+  console.log(Matrix.translate(40, 20).mapPoint(60, 40))
+')
 ```
+
+The translation moves the point to `{ x: 100, y: 60 }`, the position used for the hit test below.
 
 ## Build a scene
 
