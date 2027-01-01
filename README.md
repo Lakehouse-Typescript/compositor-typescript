@@ -2,7 +2,7 @@
 
 Draw a 2D scene and find the layer under the pointer. Both operations use the same geometry, so selection follows the artwork as you rotate or clip a layer. Replay the commands with Canvas 2D or Skia in Node.js or a browser. The ES module has zero runtime dependencies.
 
-Node.js 20+ · [Quick start](#quick-start) · [Install from source](#install-from-source) · [Next step](#check-the-hit-area) · [Features](https://github.com/Lakehouse-Typescript/compositor-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
+Node.js 20+ · [Quick start](#quick-start) · [Install from source](#install-from-source) · [Check the hit area](#check-the-hit-area) · [Features](https://github.com/Lakehouse-Typescript/compositor-typescript/blob/main/FEATURES.md) · [Ecosystem](https://github.com/Lakehouse-Typescript/lakehouse-ecosystem-docs) · [Apache 2.0](LICENSE)
 
 <a id="explore-the-harbor"></a>
 

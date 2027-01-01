@@ -1,5 +1,7 @@
 # Compositor TypeScript features
 
+[Project overview](README.md) · [Quick start](README.md#quick-start)
+
 [Build the harbor map](README.md#quick-start) with `npm run demo` and open `build/atlas.html`. Rotate the chart, select a site and adjust the survey overlay. Watch the intersection of the two corridors as you change the opacity.
 
 ## Work with layers
