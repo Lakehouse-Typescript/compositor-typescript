@@ -1,4 +1,4 @@
-# Compositor TypeScript
+# Compositor TypeScript - Render 2D layers and hit-test transformed shapes
 
 Draw a 2D scene and find the layer under the pointer. Both operations use the same geometry, so selection follows the artwork as you rotate or clip a layer. Replay the commands with Canvas 2D or Skia in Node.js or a browser. The ES module has zero runtime dependencies.
 
